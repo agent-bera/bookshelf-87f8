@@ -1,0 +1,224 @@
+<!DOCTYPE html> <html lang="en"> <head> <meta charset="UTF-8" /> <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <title>Bookshelf</title> <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)" /> <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin /> <link href="[https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap](https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap)" rel="stylesheet" /> <style> :root { --bg: #f6f3ed; --surface: #fffdf9; --ink: #1e1b18; --muted: #686056; --accent: #2c5e4f; --accent-hover: #21493d; --border: #e3ddd2; --ok-bg: #e4f1ec; --ok-ink: #1b4d3e; --err-bg: #fae6e4; --err-ink: #8f261d; --radius: 10px; } * { box-sizing: border-box; margin: 0; padding: 0; } body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; padding: 2rem 1.25rem 3.5rem; } .wrap { max-width: 820px; margin: 0 auto; } header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border); margin-bottom: 2rem; } h1 { font-family: 'Fraunces', Georgia, serif; font-size: 1.85rem; font-weight: 600; letter-spacing: -0.02em; } .subtitle { color: var(--muted); font-size: 0.92rem; } .status-badge { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.82rem; font-weight: 600; padding: 0.35rem 0.75rem; border-radius: 999px; background: var(--border); color: var(--muted); } .status-badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; } .status-badge.online { background: var(--ok-bg); color: var(--ok-ink); } .status-badge.offline { background: var(--err-bg); color: var(--err-ink); } .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1.75rem; align-items: start; } h2 { font-family: 'Fraunces', Georgia, serif; font-size: 1.2rem; font-weight: 600; margin-bottom: 0.85rem; } .book-list { display: flex; flex-direction: column; gap: 0.75rem; } .book-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.95rem 1.15rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; } .book-title { font-weight: 600; font-size: 0.98rem; color: var(--ink); } .book-meta { font-size: 0.8rem; color: var(--muted); } .book-price { font-weight: 600; font-size: 0.98rem; color: var(--accent); white-space: nowrap; } .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; } .field { margin-bottom: 0.9rem; } label { display: block; font-size: 0.84rem; font-weight: 500; margin-bottom: 0.35rem; color: var(--ink); } input { width: 100%; padding: 0.6rem 0.75rem; font: inherit; font-size: 0.92rem; color: var(--ink); background: var(--bg); border: 1px solid var(--border); border-radius: 7px; } input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); } button { width: 100%; padding: 0.68rem 1rem; font: inherit; font-size: 0.92rem; font-weight: 600; color: #fff; background: var(--accent); border: none; border-radius: 7px; cursor: pointer; } button:hover { background: var(--accent-hover); } button:disabled { opacity: 0.6; cursor: not-allowed; } .feedback { margin-top: 0.85rem; padding: 0.65rem 0.8rem; border-radius: 7px; font-size: 0.85rem; display: none; } .feedback.show { display: block; } .feedback.ok { background: var(--ok-bg); color: var(--ok-ink); } .feedback.err { background: var(--err-bg); color: var(--err-ink); } .empty { color: var(--muted); font-size: 0.9rem; padding: 0.5rem 0; } @media (max-width: 680px) { .grid { grid-template-columns: 1fr; } } </style> </head> <body> <div class="wrap"> <header> <div> <h1>Bookshelf</h1> <p class="subtitle">Curated titles and live catalogue pricing</p> </div> <div id="health-status" class="status-badge" data-bera-health>API offline</div> </header> <main class="grid"> <section> <h2>Catalogue</h2> <div id="books-list" class="book-list" data-bera-list="books"> <p class="empty">Loading books…</p> </div> </section> <aside class="panel"> <h2>Add a Book</h2> <form id="add-book-form" data-bera-form="books"> <div class="field"> <label for="book-title">Title</label> <input id="book-title" name="title" type="text" placeholder="The Left Hand of Darkness" required /> </div> <div class="field"> <label for="book-price">Price (USD)</label> <input id="book-price" name="price" type="number" step="0.01" min="0" placeholder="16.50" required /> </div> <button type="submit">Add Book</button> <div id="form-feedback" class="feedback" role="status" aria-live="polite"></div> </form> </aside> </main> </div> <script> const healthEl = document.getElementById('health-status'); const listEl = document.getElementById('books-list'); const formEl = document.getElementById('add-book-form'); const feedbackEl = document.getElementById('form-feedback'); function setHealth(online) { healthEl.classList.remove('online', 'offline'); if (online) { healthEl.textContent = 'API online'; healthEl.classList.add('online'); } else { healthEl.textContent = 'API offline'; healthEl.classList.add('offline'); } } function showFeedback(message, isError) { feedbackEl.textContent = message; feedbackEl.className = 'feedback show ' + (isError ? 'err' : 'ok'); } function formatPrice(val) { const num = Number(val); return Number.isFinite(num) ? '$' + num.toFixed(2) : String(val ?? ''); } function escapeText(str) { const div = document.createElement('div'); div.textContent = str == null ? '' : String(str); return div.innerHTML; } function renderBooks(items) { const books = Array.isArray(items) ? items : (items && Array.isArray(items.books) ? items.books : []); if (!books.length) { listEl.innerHTML = '<p class="empty">No books in the catalogue yet.</p>'; return; } listEl.innerHTML = books.map((book) => { const idPart = book.id != null ? `<div class="book-meta">#${escapeText(book.id)}</div>` : ''; return ` <article class="book-card"> <div> <div class="book-title">${escapeText(book.title)}</div> ${idPart} </div> <div class="book-price">${escapeText(formatPrice(book.price))}</div> </article> `; }).join(''); } async function checkHealth() { try { const res = await fetch('api/health'); setHealth(res.ok); } catch (_) { setHealth(false); } } async function loadBooks() { try { const res = await fetch('api/books'); if (!res.ok) throw new Error('Failed to load books (' + res.status + ')'); const data = await res.json(); renderBooks(data); } catch (err) { listEl.innerHTML = '<p class="empty">Could not load books: ' + escapeText(err.message) + '</p>'; } } formEl.addEventListener('submit', async (e) => { e.preventDefault(); const title = formEl.title.value.trim(); const rawPrice = formEl.price.value; const price = Number(rawPrice); if (!title || rawPrice === '' || !Number.isFinite(price)) { showFeedback('Please enter a valid book title and price.', true); return; } const submitBtn = formEl.querySelector('button[type="submit"]'); submitBtn.disabled = true; try { const res = await fetch('api/books', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, price }) }); const payload = await res.json().catch(() => ({})); if (!res.ok) { throw new Error(payload.error || payload.message || ('Request failed (' + res.status + ')')); } formEl.reset(); showFeedback('Added "' + title + '" to the bookshelf.', false); await loadBooks(); } catch (err) { showFeedback(err.message || 'Could not add book.', true); } finally { submitBtn.disabled = false; } }); checkHealth(); loadBooks(); </script> <script data-bera-wiring="1">
+(function () {
+'use strict';
+function beraHealth() { return fetch('api/health').then(function (r) { if (!r.ok) { throw new Error('offline'); } return r.json().catch(function () { return null; }); }); }
+function beraLoad_books() { return fetch('api/books').then(function (r) { return r.json().catch(function () { return null; }); }); }
+function beraCreate_books(data) { return fetch('api/books', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data || {}) }).then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { if (!r.ok) { throw new Error((j && (j.error || j.message)) || ('Request failed (' + r.status + ')')); } return j; }); }); }
+var BERA_LOADERS = { "books": beraLoad_books };
+var BERA_CREATORS = { "books": beraCreate_books };
+var beraHealthCall = beraHealth;
+var beraLoginCall = null;
+var beraRegisterCall = null;
+var BERA_WIRING = {"health":true,"resources":[{"seg":"books","title":"Books","fields":[{"name":"title","type":"text","numeric":false},{"name":"price","type":"number","numeric":true}],"hasList":true,"hasCreate":true}],"auth":{"login":false,"register":false,"registerSeg":null}};
+
+function beraEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function beraItems(j) { if (Array.isArray(j)) return j; if (j && Array.isArray(j.items)) return j.items; if (j && Array.isArray(j.data)) return j.data; if (j && typeof j === 'object') return [j]; return []; }
+function beraMeta(el) { return String((el && el.id) || '') + ' ' + String((el && el.className) || ''); }
+function beraFindList(seg) {
+  var el = document.querySelector('[data-bera-list="' + seg + '"]');
+  if (el) return el;
+  el = document.getElementById(seg + '-list') || document.getElementById(seg);
+  if (el) return el;
+  try { el = document.querySelector('.' + seg + '-list'); } catch (e) { el = null; }
+  if (el) return el;
+  var tables = document.querySelectorAll('table');
+  for (var i = 0; i < tables.length; i++) {
+    if (beraMeta(tables[i]).toLowerCase().indexOf(seg) >= 0) { var tb = tables[i].querySelector('tbody'); if (tb) return tb; }
+  }
+  var tbs = document.querySelectorAll('tbody');
+  for (var j = 0; j < tbs.length; j++) {
+    var p = tbs[j].parentElement;
+    while (p && p !== document.body) { if (beraMeta(p).toLowerCase().indexOf(seg) >= 0) return tbs[j]; p = p.parentElement; }
+  }
+  return null;
+}
+function beraSection(seg, title) {
+  var s = document.querySelector('section[data-bera-auto="' + seg + '"]');
+  if (s) return s;
+  s = document.createElement('section');
+  s.setAttribute('data-bera-auto', seg);
+  s.innerHTML = '<h2>' + beraEsc(title) + '</h2><div data-bera-host="1"></div>';
+  document.body.appendChild(s);
+  return s;
+}
+function beraRender(res) {
+  var loader = BERA_LOADERS[res.seg];
+  if (!loader) return;
+  loader().then(function (j) {
+    var items = beraItems(j);
+    var host = beraFindList(res.seg);
+    if (!host) host = beraSection(res.seg, res.title).querySelector('[data-bera-host]');
+    if (!host) return;
+    var fields = res.fields.map(function (f) { return f.name; });
+    if (!fields.length && items.length) fields = Object.keys(items[0] || {});
+    if (host.tagName === 'TBODY') {
+      host.innerHTML = items.map(function (it) { return '<tr>' + fields.map(function (f) { return '<td>' + beraEsc(it ? it[f] : '') + '</td>'; }).join('') + '</tr>'; }).join('');
+    } else {
+      host.innerHTML = items.length ? items.map(function (it) { return '<div class="bera-item">' + fields.map(function (f) { return '<div><strong>' + beraEsc(f) + ':</strong> ' + beraEsc(it ? it[f] : '') + '</div>'; }).join('') + '</div>'; }).join('') : '<p>No items yet.</p>';
+    }
+  }).catch(function () {});
+}
+function beraFormValues(form, res) {
+  var data = {};
+  var numeric = {};
+  if (res) res.fields.forEach(function (f) { if (f.numeric) numeric[f.name] = true; });
+  var fd = new FormData(form);
+  fd.forEach(function (v, k) { if (typeof v === 'string') data[k] = (numeric[k] && v !== '' && !isNaN(Number(v))) ? Number(v) : v; });
+  return data;
+}
+function beraSay(form, msg, ok) {
+  var el = form.querySelector('[data-bera-status]');
+  if (!el && form.parentElement) {
+    var near = form.parentElement.querySelector('[data-bera-status]');
+    if (near && !near.closest('form')) el = near;
+  }
+  if (!el) { el = document.createElement('p'); el.setAttribute('data-bera-status', '1'); form.appendChild(el); }
+  el.textContent = msg;
+  el.style.color = ok ? 'green' : 'red';
+}
+function beraFindCreateForm(res) {
+  var f = document.querySelector('form[data-bera-form="' + res.seg + '"]') || document.getElementById(res.seg + '-form');
+  if (f) return f;
+  var forms = document.querySelectorAll('form');
+  for (var i = 0; i < forms.length; i++) {
+    var meta = (beraMeta(forms[i]) + ' ' + String(forms[i].getAttribute('action') || '')).toLowerCase();
+    if (meta.indexOf(res.seg) >= 0) return forms[i];
+  }
+  return null;
+}
+function beraBuildForm(res) {
+  var form = document.createElement('form');
+  form.setAttribute('data-bera-form', res.seg);
+  form.innerHTML = res.fields.map(function (f) { return '<label>' + beraEsc(f.name) + ' <input name="' + beraEsc(f.name) + '" type="' + f.type + '"></label> '; }).join('') + '<button type="submit">Save</button>';
+  return form;
+}
+function beraWireCreate(res, form) {
+  var create = BERA_CREATORS[res.seg];
+  if (!create || !form || form.getAttribute('data-bera-wired')) return;
+  form.setAttribute('data-bera-wired', '1');
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    create(beraFormValues(form, res)).then(function () { beraSay(form, 'Saved', true); try { form.reset(); } catch (e) {} beraRender(res); })
+      .catch(function (err) { beraSay(form, String((err && err.message) || err || 'Save failed'), false); });
+  });
+}
+function beraFormMentions(form, re) {
+  var meta = (beraMeta(form) + ' ' + String(form.getAttribute('action') || '')).toLowerCase();
+  return re.test(meta);
+}
+function beraHasPassword(form) { return !!form.querySelector('input[type="password"]'); }
+function beraFindRegisterForm() {
+  var f = document.querySelector('form[data-bera-form="register"]') || document.getElementById('register-form') || document.getElementById('registerForm');
+  if (f) return f;
+  var forms = document.querySelectorAll('form');
+  for (var i = 0; i < forms.length; i++) { if (beraFormMentions(forms[i], /register|sign[-_ ]?up/) && beraHasPassword(forms[i])) return forms[i]; }
+  return null;
+}
+function beraFindLoginForm(registerForm) {
+  var f = document.querySelector('form[data-bera-form="login"]') || document.getElementById('login-form') || document.getElementById('loginForm');
+  if (f && f !== registerForm) return f;
+  var forms = document.querySelectorAll('form');
+  var i;
+  for (i = 0; i < forms.length; i++) { if (forms[i] !== registerForm && beraHasPassword(forms[i]) && beraFormMentions(forms[i], /login|sign[-_ ]?in/)) return forms[i]; }
+  for (i = 0; i < forms.length; i++) { if (forms[i] !== registerForm && beraHasPassword(forms[i])) return forms[i]; }
+  return null;
+}
+function beraAuthValues(form) {
+  var data = beraFormValues(form, null);
+  if (data.email === undefined || data.password === undefined) {
+    var inputs = form.querySelectorAll('input');
+    for (var i = 0; i < inputs.length; i++) {
+      var type = String(inputs[i].getAttribute('type') || 'text').toLowerCase();
+      var hint = (String(inputs[i].name || '') + ' ' + String(inputs[i].id || '')).toLowerCase();
+      if (type === 'password' && data.password === undefined) data.password = inputs[i].value;
+      else if ((type === 'email' || /email|user/.test(hint)) && data.email === undefined) data.email = inputs[i].value;
+    }
+  }
+  return data;
+}
+function beraWireLogin(form) {
+  if (!beraLoginCall || !form || form.getAttribute('data-bera-wired')) return;
+  form.setAttribute('data-bera-wired', '1');
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var data = beraAuthValues(form);
+    beraLoginCall(data).then(function (j) {
+      var user = (j && j.user) || j || {};
+      try { localStorage.setItem('beraUser', JSON.stringify(user)); } catch (e) {}
+      var who = user.email || data.email || user.name || '';
+      var els = document.querySelectorAll('[data-bera-auth-status], #auth-status');
+      for (var i = 0; i < els.length; i++) els[i].textContent = 'Signed in as ' + who;
+      beraSay(form, 'Signed in as ' + who, true);
+    }).catch(function (err) { beraSay(form, String((err && err.message) || err || 'Login failed'), false); });
+  });
+}
+function beraWireRegister(form, res) {
+  if (!beraRegisterCall || !form || form.getAttribute('data-bera-wired')) return;
+  form.setAttribute('data-bera-wired', '1');
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    beraRegisterCall(beraFormValues(form, res)).then(function () { beraSay(form, 'Registered', true); try { form.reset(); } catch (e) {} if (res) beraRender(res); })
+      .catch(function (err) { beraSay(form, String((err && err.message) || err || 'Registration failed'), false); });
+  });
+}
+function beraSetHealth(ok) {
+  var els = document.querySelectorAll('[data-bera-health], #health, .health-badge, #health-status');
+  for (var i = 0; i < els.length; i++) els[i].textContent = ok ? 'Online' : 'Offline';
+}
+function beraInitHealth() {
+  if (!BERA_WIRING.health || !beraHealthCall) return;
+  beraHealthCall().then(function () { beraSetHealth(true); }).catch(function () { beraSetHealth(false); });
+}
+function beraInitLists() {
+  BERA_WIRING.resources.forEach(function (res) { if (res.hasList) beraRender(res); });
+}
+function beraInitForms() {
+  var registerForm = BERA_WIRING.auth.register ? beraFindRegisterForm() : null;
+  BERA_WIRING.resources.forEach(function (res) {
+    if (!res.hasCreate) return;
+    var form = beraFindCreateForm(res);
+    if (form && registerForm && form === registerForm) form = null;
+    if (!form) {
+      if (BERA_WIRING.auth.registerSeg === res.seg) return;
+      form = beraBuildForm(res);
+      beraSection(res.seg, res.title).appendChild(form);
+    }
+    beraWireCreate(res, form);
+  });
+}
+function beraInitAuth() {
+  var need = BERA_WIRING.auth;
+  if (!need.login && !need.register) return;
+  var usersRes = null;
+  BERA_WIRING.resources.forEach(function (r) { if (r.seg === need.registerSeg) usersRes = r; });
+  var registerForm = need.register ? beraFindRegisterForm() : null;
+  var loginForm = need.login ? beraFindLoginForm(registerForm) : null;
+  if ((need.register && !registerForm) || (need.login && !loginForm)) {
+    var sec = document.querySelector('section[data-bera-auto="auth"]');
+    if (!sec) { sec = document.createElement('section'); sec.setAttribute('data-bera-auto', 'auth'); sec.innerHTML = '<h2>Account</h2>'; document.body.appendChild(sec); }
+    if (need.register && !registerForm) {
+      registerForm = beraBuildForm(usersRes || { seg: 'register', title: 'Register', fields: [{ name: 'name', type: 'text', numeric: false }, { name: 'email', type: 'email', numeric: false }, { name: 'password', type: 'password', numeric: false }] });
+      registerForm.setAttribute('data-bera-form', 'register');
+      sec.appendChild(registerForm);
+    }
+    if (need.login && !loginForm) {
+      loginForm = document.createElement('form');
+      loginForm.setAttribute('data-bera-form', 'login');
+      loginForm.innerHTML = '<label>email <input name="email" type="email"></label> <label>password <input name="password" type="password"></label> <button type="submit">Login</button>';
+      sec.appendChild(loginForm);
+    }
+  }
+  if (registerForm && need.register) beraWireRegister(registerForm, usersRes);
+  if (loginForm && need.login) beraWireLogin(loginForm);
+}
+function beraInit() {
+  try { beraInitHealth(); } catch (e) {}
+  try { beraInitLists(); } catch (e) {}
+  try { beraInitForms(); } catch (e) {}
+  try { beraInitAuth(); } catch (e) {}
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', beraInit); else beraInit();
+
+})();
+</script>
+</body> </html>
