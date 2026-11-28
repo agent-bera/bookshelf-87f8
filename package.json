@@ -1,0 +1,13 @@
+{
+  "name": "bookshelf-87f8",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A minimal test app with a single page that lists three sample books (title and price) and an API to list all books and add a new one.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "pg": "^8.12.0"
+  }
+}
